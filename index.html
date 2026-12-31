@@ -1,0 +1,366 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Popping Master 3D</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #132b35;
+  color: white;
+}
+
+#game {
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  touch-action: none;
+}
+
+#ui {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  text-align: center;
+  width: 90%;
+  pointer-events: none;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 25px;
+  color: #ff91b9;
+}
+
+#score {
+  display: inline-block;
+  padding: 10px 20px;
+  border-radius: 30px;
+  background: #172a47;
+  font-weight: bold;
+}
+
+#instruction {
+  position: fixed;
+  bottom: 25px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font-size: 15px;
+  color: white;
+  pointer-events: none;
+}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+
+<body>
+
+<div id="ui">
+  <h1>POPPING MASTER 3D</h1>
+  <div id="score">⭐ Score: 0 | Jerawat: 7</div>
+</div>
+
+<div id="instruction">
+  Sentuh jerawat untuk membersihkannya 👆
+</div>
+
+<script type="module">
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// SCENE
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#173c48');
+
+// CAMERA
+const camera = new THREE.PerspectiveCamera(
+  38,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+camera.position.set(0, 0.2, 8);
+
+// RENDERER
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+renderer.domElement.id = 'game';
+
+// CONTROLS
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 5;
+controls.maxDistance = 11;
+controls.target.set(0, 0, 0);
+controls.maxPolarAngle = Math.PI * 0.75;
+
+// LIGHTING
+scene.add(new THREE.HemisphereLight(0xffffff, 0x76505b, 2));
+
+const light = new THREE.DirectionalLight(0xffffff, 3);
+light.position.set(3, 5, 7);
+scene.add(light);
+
+const fill = new THREE.PointLight(0xffa6bd, 1.5);
+fill.position.set(-4, 1, 4);
+scene.add(fill);
+
+// MATERIALS
+const skin = new THREE.MeshStandardMaterial({
+  color: 0xe9a77e,
+  roughness: 0.72
+});
+
+const dark = new THREE.MeshStandardMaterial({
+  color: 0x382522
+});
+
+const white = new THREE.MeshStandardMaterial({
+  color: 0xffffff
+});
+
+const iris = new THREE.MeshStandardMaterial({
+  color: 0x248c9b
+});
+
+const pink = new THREE.MeshStandardMaterial({
+  color: 0xd95065
+});
+
+// CHARACTER
+const character = new THREE.Group();
+scene.add(character);
+
+function sphere(parent, x, y, z, sx, sy, sz, material) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 32, 24),
+    material
+  );
+
+  mesh.position.set(x, y, z);
+  mesh.scale.set(sx, sy, sz);
+  parent.add(mesh);
+  return mesh;
+}
+
+// HEAD
+sphere(character, 0, 0, 0, 1.45, 1.8, 1.05, skin);
+
+// EARS
+sphere(character, -1.43, -0.1, 0, 0.28, 0.42, 0.22, skin);
+sphere(character, 1.43, -0.1, 0, 0.28, 0.42, 0.22, skin);
+
+// NECK
+sphere(character, 0, -1.75, -0.02, 0.43, 0.55, 0.43, skin);
+
+// SHOULDERS
+const shirt = new THREE.MeshStandardMaterial({
+  color: 0x40a4cc
+});
+sphere(character, 0, -2.35, -0.1, 1.55, 0.55, 0.65, shirt);
+
+// EYES
+for (const x of [-0.52, 0.52]) {
+  sphere(character, x, 0.42, 0.83, 0.32, 0.23, 0.13, white);
+  sphere(character, x, 0.42, 0.95, 0.14, 0.17, 0.07, iris);
+  sphere(character, x, 0.42, 1.01, 0.065, 0.09, 0.035, dark);
+  sphere(character, x - 0.03, 0.49, 1.04, 0.035, 0.04, 0.02, white);
+}
+
+// EYEBROWS
+for (const x of [-0.52, 0.52]) {
+  const brow = sphere(
+    character, x, 0.82, 0.88,
+    0.37, 0.075, 0.09, dark
+  );
+  brow.rotation.z = x < 0 ? 0.12 : -0.12;
+}
+
+// NOSE
+sphere(character, 0, 0.02, 0.95, 0.19, 0.34, 0.22, skin);
+sphere(character, 0, -0.18, 1.04, 0.22, 0.12, 0.18, skin);
+
+// MOUTH
+const mouthCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-0.35, -0.65, 0.91),
+  new THREE.Vector3(0, -0.78, 1.02),
+  new THREE.Vector3(0.35, -0.65, 0.91)
+]);
+
+const mouth = new THREE.Mesh(
+  new THREE.TubeGeometry(mouthCurve, 24, 0.045, 8, false),
+  dark
+);
+character.add(mouth);
+
+// PIMPLE SYSTEM
+const pimples = [];
+const pimpleMaterial = new THREE.MeshStandardMaterial({
+  color: 0xe44e58,
+  roughness: 0.4
+});
+
+const headGeometry = {
+  rx: 1.45,
+  ry: 1.8,
+  rz: 1.05
+};
+
+function faceDepth(x, y) {
+  const v = 1
+    - (x / headGeometry.rx) ** 2
+    - (y / headGeometry.ry) ** 2;
+
+  return headGeometry.rz * Math.sqrt(Math.max(0, v));
+}
+
+function createPimple(x, y) {
+  const z = faceDepth(x, y) + 0.035;
+  const group = new THREE.Group();
+
+  group.position.set(x, y, z);
+
+  const base = sphere(
+    group, 0, 0, 0,
+    0.14, 0.14, 0.10,
+    pimpleMaterial
+  );
+
+  const head = sphere(
+    group, 0, 0, 0.075,
+    0.065, 0.065, 0.045,
+    new THREE.MeshStandardMaterial({
+      color: 0xffe2c8
+    })
+  );
+
+  base.userData.pimple = group;
+  head.userData.pimple = group;
+
+  group.userData.popping = false;
+  group.userData.originalScale = 1;
+
+  character.add(group);
+  pimples.push(group);
+}
+
+[
+  [-0.85, 0.0],
+  [0.82, 0.0],
+  [-0.65, -0.55],
+  [0.55, -0.6],
+  [0.0, 0.95],
+  [-0.25, -1.05],
+  [0.35, 0.1]
+].forEach(([x, y]) => createPimple(x, y));
+
+// RAYCASTING
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+let score = 0;
+let activePimples = pimples.length;
+
+function updateScore() {
+  document.getElementById('score').textContent =
+    `⭐ Score: ${score} | Jerawat: ${activePimples}`;
+}
+
+function popPimple(event) {
+  const rect = renderer.domElement.getBoundingClientRect();
+
+  pointer.x =
+    ((event.clientX - rect.left) / rect.width) * 2 - 1;
+
+  pointer.y =
+    -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(pointer, camera);
+
+  const targets = [];
+
+  pimples.forEach(p => {
+    if (!p.userData.popping) {
+      p.traverse(obj => {
+        if (obj.isMesh) targets.push(obj);
+      });
+    }
+  });
+
+  const hits = raycaster.intersectObjects(targets, false);
+
+  if (hits.length > 0) {
+    const p = hits[0].object.userData.pimple;
+
+    if (p && !p.userData.popping) {
+      p.userData.popping = true;
+      score += 10;
+      activePimples--;
+      updateScore();
+    }
+  }
+}
+
+renderer.domElement.addEventListener('pointerdown', popPimple);
+
+// ANIMATION
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  pimples.forEach(p => {
+    if (p.userData.popping) {
+      p.scale.multiplyScalar(Math.max(0, 1 - dt * 8));
+
+      if (p.scale.x < 0.05) {
+        p.visible = false;
+      }
+    }
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// RESPONSIVE
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+updateScore();
+
+</script>
+</body>
+</html>
